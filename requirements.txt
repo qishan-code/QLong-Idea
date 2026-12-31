@@ -1,0 +1,9 @@
+requests
+# CMCC/移动云盘/cmcc_yunpan.py 中国移动云盘签到脚本依赖
+httpx
+# CMCC/中国移动/cmcc_fee.py 话费余额查询的 AES-128-CBC 解密依赖；其余脚本仅需 requests
+cryptography
+# Unicom/中国联通/chinaUnicom.py 与 cu_tasks/tasks/woread.py 的 AES/RSA 解密依赖
+pycryptodome
+# Unicom/中国联通/cu_tasks/tasks/shangdu.py 的 SM2 国密依赖
+gmssl

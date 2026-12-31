@@ -1,0 +1,49 @@
+# 抓包记录（含手机号/票据等敏感信息，永久不入库）
+*.txt
+*.har
+# 依赖清单需要入库
+!requirements.txt
+
+# Mimosa 扫描工具本地状态
+.mimosa/
+
+# 真实凭证与运行时产物
+config.json
+config2.json
+config3.json
+CMCC/中国移动/config*.json
+!CMCC/中国移动/config.example.json
+.venv/
+.cmcc_jwt_cache*.json
+.cmcc_seed_state*.json
+conf.json
+sign.log
+*.log
+logs/
+
+# Python
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# 实验/临时文件
+jwt_probe_samples.json
+index.html
+scripts/checkin.sh
+scripts/install-launchd.sh
+.cmcc_ticket_cache*.json
+.cmcc_ticket_meta*.json
+.cmcc_mint_*.json
+.omo
+.cmcc_session_*.json
+session.log
+sign2.log
+.cmcc_flow_state_*.json
+flow.log
+
+# 联通签到脚本的 ecs_token 缓存（含登录态，不入库）
+.unicom_ck.json
+Unicom/中国联通/.unicom_ck.json
+Unicom/中国联通/unicom_token_cache*.json
