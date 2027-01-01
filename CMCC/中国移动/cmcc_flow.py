@@ -298,7 +298,7 @@ def sync_widget_script(state: dict, tail: str = "") -> None:
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(WIDGET_SCRIPT, dst)
     except OSError as e:
-        print(f"同步 flow.js 失败: {e}", file=sys.stderr)
+        print(f"同步 flow.js 失败: {e}", file=sys.stdout)
         return
     state["widget_mtime"] = mtime
     print(f"已同步 flow.js({want}) → {dst}")
@@ -381,7 +381,7 @@ def run(config_path: str, dry: bool, force: bool) -> int:
     cfg = json.loads(Path(config_path).read_text())
     phone, bark = str(cfg.get("phone") or ""), cfg.get("bark_url") or ""
     if not phone:
-        print("config 里没有 phone", file=sys.stderr)
+        print("config 里没有 phone", file=sys.stdout)
         return 2
     tail = phone[-4:]
     now = time.time()
@@ -390,7 +390,7 @@ def run(config_path: str, dry: bool, force: bool) -> int:
         return 0
 
     if not dry and not ICLOUD.exists():
-        print(f"找不到 {ICLOUD}\n先在 iPhone 上安装 Scriptable（免费）并打开一次，目录才会出现。", file=sys.stderr)
+        print(f"找不到 {ICLOUD}\n先在 iPhone 上安装 Scriptable（免费）并打开一次，目录才会出现。", file=sys.stdout)
         return 3
 
     state = load_state(tail)
@@ -412,7 +412,7 @@ def run(config_path: str, dry: bool, force: bool) -> int:
             prev.update(ok=False, error=str(e))
         except (OSError, ValueError):
             prev = {"updated_at": 0, "ok": False, "error": str(e), "phone_tail": tail}
-        print(f"抓取失败({state['fail']}): {e}", file=sys.stderr)
+        print(f"抓取失败({state['fail']}): {e}", file=sys.stdout)
         if state["fail"] == 3:
             notify(bark, "流量刷新连续失败", str(e))
         if not dry:
@@ -470,7 +470,7 @@ def install_launchd(config_path: str) -> int:
     if ICLOUD.exists():
         sync_widget_script({})
     else:
-        print(f"找不到 {ICLOUD}：先在 iPhone 装 Scriptable 并打开一次，再重跑本命令", file=sys.stderr)
+        print(f"找不到 {ICLOUD}：先在 iPhone 装 Scriptable 并打开一次，再重跑本命令", file=sys.stdout)
     subprocess.run(["launchctl", "unload", str(target)], check=False, capture_output=True)
     subprocess.run(["launchctl", "load", str(target)], check=True)
     print(f"已加载 {target}（每 900 秒；00:00-07:00 自动跳过）")

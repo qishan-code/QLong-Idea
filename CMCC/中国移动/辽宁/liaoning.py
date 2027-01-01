@@ -189,7 +189,7 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true", help="只建立会话，不抽奖")
     args = ap.parse_args()
 
-    logging.basicConfig(level=logging.INFO,
+    logging.basicConfig(stream=sys.stdout, level=logging.INFO,
                         format="%(asctime)s [%(levelname)s] %(message)s",
                         datefmt="%H:%M:%S")
 

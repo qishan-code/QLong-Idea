@@ -136,7 +136,7 @@ def main() -> int:
                         help="配置文件路径（默认脚本同目录 config.json，需含 fee_session_cookie）")
     args = parser.parse_args()
 
-    logging.basicConfig(
+    logging.basicConfig(stream=sys.stdout,
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(message)s",
         datefmt="%H:%M:%S",

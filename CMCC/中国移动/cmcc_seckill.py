@@ -340,7 +340,7 @@ def main() -> int:
                         help="最大尝试次数（默认 6；抢的过程会盯库存，没货提前停）")
     args = parser.parse_args()
 
-    logging.basicConfig(
+    logging.basicConfig(stream=sys.stdout,
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(message)s",
         datefmt="%H:%M:%S",

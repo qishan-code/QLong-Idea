@@ -722,7 +722,7 @@ def main() -> int:
     ap.add_argument("--self-test", action="store_true", help="离线自检加密链路")
     args = ap.parse_args()
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s",
+    logging.basicConfig(stream=sys.stdout, level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s",
                         datefmt="%H:%M:%S")
 
     if args.self_test:

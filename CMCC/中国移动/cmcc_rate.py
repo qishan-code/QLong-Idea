@@ -189,7 +189,7 @@ def main() -> int:
                         help="兑换：不带参数默认兑「2元话费券」，带 prizeId 兑指定档位")
     args = parser.parse_args()
 
-    logging.basicConfig(
+    logging.basicConfig(stream=sys.stdout,
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(message)s",
         datefmt="%H:%M:%S",

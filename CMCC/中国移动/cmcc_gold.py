@@ -163,7 +163,7 @@ def main() -> int:
                         help="只查余额/档位，不兑换")
     args = parser.parse_args()
 
-    logging.basicConfig(
+    logging.basicConfig(stream=sys.stdout,
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(message)s",
         datefmt="%H:%M:%S",

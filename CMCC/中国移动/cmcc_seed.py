@@ -568,7 +568,7 @@ def main() -> int:
                     help="只验证 coc3_ticket 是否有效，不执行任务")
     args = ap.parse_args()
 
-    logging.basicConfig(level=logging.INFO,
+    logging.basicConfig(stream=sys.stdout, level=logging.INFO,
                         format="%(asctime)s [%(levelname)s] %(message)s",
                         datefmt="%H:%M:%S")
     if args.check_auth:

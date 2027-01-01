@@ -573,7 +573,7 @@ def main() -> int:
     parser.add_argument("--max-attempts", type=int, default=120, help="最多连发次数（默认 120）")
     args = parser.parse_args()
 
-    logging.basicConfig(
+    logging.basicConfig(stream=sys.stdout,
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(message)s",
         datefmt="%H:%M:%S",
