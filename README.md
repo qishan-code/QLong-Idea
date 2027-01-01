@@ -71,17 +71,17 @@ pip install -r requirements.txt
 
 ### 推荐任务命令
 
-迁移后命名空间目录通常是 `/ql/data/scripts/qishan-code_QLong-Idea_main/`（以面板实际显示为准）：
+迁移后命名空间目录通常是 `/ql/data/scripts/qishan-code_QLong-Idea_main/`（以面板实际显示为准）。青龙任务的命令请使用 Qinglong 原生 `task` 形式（并把 `work_dir` 设为脚本所在目录）；**不要写成 `cd ... && python3 ...`**，新版青龙会自动在命令前补 `task `，导致 `cd` 被当作脚本名、脚本空跑或报找不到文件：
 
 ```bash
 # 移动每日签到（签到 + 领奖 + AI豆 + 拓展 + 周三充值日）
-cd /ql/data/scripts/qishan-code_QLong-Idea_main/CMCC/中国移动 && python3 cmcc_sign.py --tasks --games --wed --delay 1800
+task qishan-code_QLong-Idea_main/CMCC/中国移动/cmcc_sign.py --tasks --games --wed --delay 1800
 
 # 移动云盘（云盘 AI豆签到）
-cd /ql/data/scripts/qishan-code_QLong-Idea_main/CMCC/移动云盘 && python3 cmcc_yunpan.py
+task qishan-code_QLong-Idea_main/CMCC/移动云盘/cmcc_yunpan.py
 
 # 联通全任务（主脚本 + 10 个活动模块 + cu-tools 扩展）
-cd /ql/data/scripts/qishan-code_QLong-Idea_main/Unicom/中国联通 && python3 unicom_daily.py
+task qishan-code_QLong-Idea_main/Unicom/中国联通/unicom_daily.py
 ```
 
 其他脚本的定时建议、参数和注意事项见各 App 的 README。

@@ -110,7 +110,7 @@ python3 cmcc_sign.py --gold --config config.json      # 挂在主签到后一起
 ### `cmcc_wed.py`（周三充值日）
 
 - 日常任务 + 抽拼图 + 集齐自动领券 + 场次秒杀；
-- 秒杀专用任务建议单独建：`cd .../CMCC/中国移动 && python3 cmcc_wed.py --seckill`，仅活动期开启；
+- 秒杀专用任务建议单独建：`task qishan-code_QLong-Idea_main/CMCC/中国移动/cmcc_wed.py --seckill`（`work_dir` 同样设为 `CMCC/中国移动` 目录），仅活动期开启；
 - 周三充值日拼图任务可以合并在 `cmcc_sign.py --wed` 里一起执行。
 
 ### `cmcc_rate.py`（评价有礼）
@@ -170,8 +170,10 @@ python3 辽宁/liaoning.py --config config3.json --dry-run
 - 自动任务建好后，建议把主签到命令改为：
 
 ```bash
-cd /ql/data/scripts/qishan-code_QLong-Idea_main/CMCC/中国移动 && python3 cmcc_sign.py --tasks --games --wed --delay 1800
+task qishan-code_QLong-Idea_main/CMCC/中国移动/cmcc_sign.py --tasks --games --wed --delay 1800
 ```
+
+（`work_dir` 设为 `/ql/data/scripts/qishan-code_QLong-Idea_main/CMCC/中国移动`；不要写 `cd ... && python3 ...`，新版青龙会自动在命令前补 `task `。）
 
 - 依赖：`requests`、`httpx`、`cryptography`（`httpx` 用于同企业另一 App 的云盘脚本；`cryptography` 用于话费查询）。
 - 不自动建任务的两个脚本：`cmcc_fee.py`（会话太短）和 `cmcc_flow.py`（macOS iCloud Widget 场景）。

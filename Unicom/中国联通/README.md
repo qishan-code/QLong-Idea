@@ -80,7 +80,7 @@ python3 unicom_extras.py --cache .unicom_ck.json --tasks farm,welfare,slot
 
 在青龙面板手动新建一个任务（不在自动建任务白名单里；依赖文件会把 `chinaUnicom.py`、`unicom_tasks.py`、`cu_tasks/` 一并拉取）：
 
-- 命令：`cd /ql/data/scripts/qishan-code_QLong-Idea_main/Unicom/中国联通 && python3 unicom_daily.py`
+- 命令：`task qishan-code_QLong-Idea_main/Unicom/中国联通/unicom_daily.py`（`work_dir` 设为 `/ql/data/scripts/qishan-code_QLong-Idea_main/Unicom/中国联通`；不要写成 `cd ... && python3 ...`，新版青龙会把 `cd` 当作脚本名导致空跑）
 - 定时：建议 `45 8 * * *`（每天 08:45）
 - 环境变量：`unicom_ck` 必填；保持 `unicom_all=on`（默认）、`unicom_cmf=off`、`unicom_woread=on`（想缩短时间可设 `off`）、`UNICOM_EXTRAS=on`（默认）；需要推送保持 `unicom_push=on`。
 - Python 依赖：`requests`、`httpx`、`pycryptodome`、`gmssl`（根目录 `requirements.txt` 已列出）；`unicom_signin.js` 是纯 Node 脚本，无第三方 npm 依赖。

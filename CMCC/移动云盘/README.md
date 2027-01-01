@@ -53,8 +53,10 @@ python3 cmcc_yunpan.py
 青龙面板中在环境变量里配置 `ydyp_ck`、`ydyp_ua`、`ydyp_device_token`（以及可选的 `ydyp_device_id`、`ydyp_upload_fill`）即可；命令示例：
 
 ```bash
-cd /ql/data/scripts/qishan-code_QLong-Idea_main/CMCC/移动云盘 && python3 cmcc_yunpan.py
+task qishan-code_QLong-Idea_main/CMCC/移动云盘/cmcc_yunpan.py
 ```
+
+（`work_dir` 设为 `/ql/data/scripts/qishan-code_QLong-Idea_main/CMCC/移动云盘`；不要用 `cd ... && python3 ...`，新版青龙会在前面自动补 `task `。）
 
 推荐定时为每天 4 次（8/10/12/15 点，脚本头部已带 `# cron: 0 0 8,10,12,15 * * *`，面板订阅白名单命中后会自动建任务）。
 
