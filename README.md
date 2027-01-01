@@ -15,7 +15,8 @@ QLong-Idea/
 │   └── 移动云盘/                  # 中国移动云盘（云朵中心 / 云盘 AI豆）
 ├── Unicom/                       # 中国联通
 │   └── 中国联通/                  # 联通 App 主签到 + 10 个活动模块 + cu-tools 3 个扩展
-├── Ali/                          # 阿里系（预留：支付宝 / 淘宝 / 天猫 / 饿了么 / 阿里云盘等）
+├── Ali/                          # 阿里系
+│   └── 阿里云盘/                  # 阿里云盘每日签到
 ├── README.md                     # 本文件
 ├── SOURCES.md                    # 各脚本的来源仓库与原作者
 ├── requirements.txt              # 全仓库 Python 依赖
@@ -31,9 +32,9 @@ QLong-Idea/
 | `CMCC/中国移动` | `cmcc_sign.py` 等 | 移动 App 每日签到、周三充值日、评价有礼、AI豆苗、AI豆兑换、限时秒杀、话费查询、流量 Widget、辽宁活动 | `config.json`（`app_token` 等） |
 | `CMCC/移动云盘` | `cmcc_yunpan.py` | 移动云盘云朵中心签到、任务、记录豆、活动巡检 | `ydyp_ck` / `ydyp_ua` / `ydyp_device_token` 等环境变量 |
 | `Unicom/中国联通` | `unicom_daily.py` | 联通每日签到、任务中心、月签、红包、10 个活动模块、cu-tools 3 个扩展 | `unicom_ck` 环境变量 |
-| `Ali` | — | 预留，后续按 App 增加 | — |
+| `Ali/阿里云盘` | `aliyunpan.py` | 阿里云盘每日签到、领取当日奖励、容量查询 | `ALIYUN_ACCOUNTS` 环境变量 |
 
-移动 App、移动云盘、中国联通是**三套相互独立的授权**，互不通用，不要混填 Cookie/token。
+移动 App、移动云盘、中国联通、阿里云盘是**四套相互独立的授权**，互不通用，不要混填 Cookie/token。
 
 ## 快速开始
 
@@ -46,6 +47,7 @@ pip install -r requirements.txt
 - [CMCC/中国移动/README.md](CMCC/中国移动/README.md)
 - [CMCC/移动云盘/README.md](CMCC/移动云盘/README.md)
 - [Unicom/中国联通/README.md](Unicom/中国联通/README.md)
+- [Ali/阿里云盘/README.md](Ali/阿里云盘/README.md)
 
 ## 青龙面板订阅（新仓库）
 
@@ -58,7 +60,7 @@ pip install -r requirements.txt
 | 链接 | `https://github.com/qishan-code/QLong-Idea.git` |
 | 分支 | `main` |
 | 定时规则 | `0 0 * * *` |
-| 白名单 | `CMCC/中国移动/cmcc_sign\.py\|CMCC/中国移动/cmcc_wed\.py\|CMCC/中国移动/cmcc_rate\.py\|CMCC/中国移动/cmcc_seed\.py\|CMCC/中国移动/cmcc_gold\.py\|CMCC/中国移动/cmcc_seckill\.py\|CMCC/移动云盘/cmcc_yunpan\.py\|Unicom/中国联通/unicom_daily\.py\|Unicom/中国联通/unicom_signin\.js\|Unicom/中国联通/unicom_extras\.py` |
+| 白名单 | `CMCC/中国移动/cmcc_sign\.py\|CMCC/中国移动/cmcc_wed\.py\|CMCC/中国移动/cmcc_rate\.py\|CMCC/中国移动/cmcc_seed\.py\|CMCC/中国移动/cmcc_gold\.py\|CMCC/中国移动/cmcc_seckill\.py\|CMCC/移动云盘/cmcc_yunpan\.py\|Unicom/中国联通/unicom_daily\.py\|Unicom/中国联通/unicom_signin\.js\|Unicom/中国联通/unicom_extras\.py\|Ali/阿里云盘/aliyunpan\.py` |
 | 黑名单 | 留空 |
 | 依赖文件 | `CMCC/中国移动/(cmcc_extra\|cmcc_session)\.py\|Unicom/中国联通/(unicom_tasks\.py\|chinaUnicom\.py\|cu_tasks/.*)` |
 
@@ -82,6 +84,9 @@ task qishan-code_QLong-Idea_main/CMCC/移动云盘/cmcc_yunpan.py
 
 # 联通全任务（主脚本 + 10 个活动模块 + cu-tools 扩展）
 task qishan-code_QLong-Idea_main/Unicom/中国联通/unicom_daily.py
+
+# 阿里云盘每日签到
+task qishan-code_QLong-Idea_main/Ali/阿里云盘/aliyunpan.py
 ```
 
 其他脚本的定时建议、参数和注意事项见各 App 的 README。
@@ -91,6 +96,7 @@ task qishan-code_QLong-Idea_main/Unicom/中国联通/unicom_daily.py
 - **移动 App**：把 `CMCC/中国移动/config.example.json` 复制为 `CMCC/中国移动/config.json`，按 README 填写；多账号用 `config2.json`、`config3.json` 配合 `--config` 指定。脚本会在同目录生成 `.cmcc_*.json` 缓存。
 - **移动云盘**：只读取 `ydyp_*` 环境变量，不读 `config.json`；在青龙环境变量里配置 `ydyp_ck`、`ydyp_ua`、`ydyp_device_token` 等。
 - **中国联通**：在青龙环境变量里配置 `unicom_ck`（一个账号一行）；脚本会在 `Unicom/中国联通/` 目录写 `.unicom_ck.json` 和 `unicom_token_cache*.json` 缓存。
+- **阿里云盘**：在青龙环境变量里配置 `ALIYUN_ACCOUNTS`（`refresh_token#备注名`，多账号用 `&` 或换行分隔）；脚本会在 `Ali/阿里云盘/` 目录写 `.aliyunpan_tokens.json` 保存轮换后的新 token。
 - 所有真实 `config*.json`、缓存、HAR 抓包都已被 `.gitignore` 忽略，**不要提交到仓库**。
 
 ## 多账号现状
@@ -100,6 +106,7 @@ task qishan-code_QLong-Idea_main/Unicom/中国联通/unicom_daily.py
 - 移动 App：复制 `config.json` 为 `config2.json` 等，任务命令加 `--config config2.json`；凭证缓存按手机尾号隔离。
 - 移动云盘：`ydyp_ck` 内多个账号用 `@` 分隔。
 - 中国联通：`unicom_ck` 内多个账号用换行分隔，脚本按账号串行执行。
+- 阿里云盘：`ALIYUN_ACCOUNTS` 内多个账号用 `&` 或换行分隔，脚本按账号串行执行。
 
 按 App 使用 JSON 数组（`[{...}, {...}]`）统一管理多账号字段的方案尚未改造脚本；后续新增/迁移脚本时可在此基础上演进，迁移时先保证现有青龙任务不受影响。
 
