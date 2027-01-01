@@ -81,8 +81,11 @@
  *           → data.taskList[] + data.tagList[].taskDTOList[]
  *      任务对象关键字段：
  *           taskState  1=可做 3=已领 0=可领（抽奖类）
- *           taskType   5=浏览类（能自动做完） 8=跳第三方 App（做不了） 3=抽奖
+ *           taskType   5=浏览类（能自动做完） 8=跳第三方 App（百度地图/新浪微博可自动访问） 3=抽奖
  *           url        任务落地页，type=8 时是 "1"（占位）
+ *      ★ 类型 8（百度地图 / 新浪微博）：H5 用 data.userNumber + templateCode 拼活动页链接，
+ *        访问后联通 taskState 变为 0，再调 getTaskReward?taskId=... 领 0.01 元话费红包。
+ *        任务是否出现由联通按活动配置下发，脚本按 taskType=8 动态识别，不依赖每日固定。
  *      GET  m.client.10010.com/taskcallback/topstories/gettaskip
  *           body: mobile=<手机号>&orderId=<32位大写随机>
  *           → 服务端记一次 IP 流水，返回 {code:0000, msg:<客户端IP>}
@@ -817,7 +820,11 @@ async function fetchTasks(sess) {
     const j = await api(sess, { url: `${API.taskList}?type=2` });
     if (isDead(j)) return { dead: true };
     if (!isOk(j)) return { fail: true, code: codeOf(j), raw: j };
-    return { tasks: flattenTasks(j) };
+    const d = (j && j.data) || {};
+    return {
+        tasks: flattenTasks(j),
+        userNumber: String(d.userNumber || ''),
+    };
 }
 
 /** 浏览落地页（App 里点「去看看」那一步，服务端会看有没有真的来过） */
@@ -839,6 +846,129 @@ async function browseTask(sess, url) {
     } catch (e) {
         return false;
     }
+}
+
+// ============================================================================
+// 任务中心：第三方跳转任务（taskType=8，百度地图 / 新浪微博）
+// 签到 H5 的 chunk 中硬编码了活动 ID 与跳转拼接规则；纯 HTTP 访问活动页后，
+// 联通侧通常会把 taskState 从 1（未完成）改成 0（可领取）。
+// ============================================================================
+const EXTERNAL_TASK_RULES = {
+    baidu: {
+        label: '百度地图',
+        ids: new Set([
+            'a6dbad76d449494f9235b2b5150fec4e',
+            '9152c2b859ee472a9c1bdf90f8722d88',
+            '9655be893aa547d1925c460d0b250875',
+            '3f819be0d0c841598861d1a4f122fb2d',
+        ]),
+        channels: new Set(['qdbdrw']),
+    },
+    weibo: {
+        label: '新浪微博',
+        ids: new Set([
+            'd3f5328957a846fd9913e78e63a5d43f',
+            '8298853c1a6142e0ad34af24e7313f8d',
+            '7cf48c4b07ec4f95931ae95d6f0fb821',
+        ]),
+        channels: new Set(['qdwbrw']),
+    },
+};
+
+function externalProviderOf(task) {
+    const id = String((task && task.id) || '');
+    const channel = String((task && task.channelCode) || '');
+    for (const [key, rule] of Object.entries(EXTERNAL_TASK_RULES)) {
+        if (rule.ids.has(id) || rule.channels.has(channel)) return key;
+    }
+    return '';
+}
+
+/** 百度地图活动页（H5 拼接规则：userNumber 原样拼入，不能再次 encode） */
+function buildBaiduExternalUrl(task, userNumber) {
+    return 'https://map.baidu.com/zt/magicCube/16a5cdae/magic/share/index.html'
+        + `?down=iphone&task_from=unicom&user_token=${userNumber}`
+        + `&taskid=${task.templateCode || ''}`;
+}
+
+/** 新浪微博 applink 页（H5 拼接规则：userNumber + "unicom" + templateCode） */
+function buildWeiboExternalUrl(task, userNumber) {
+    const base = 'https://m.weibo.cn/feature/applink?needcode=1&task=exchange_zglt&act_code=6350&scheme=sinaweibo%3A%2F%2Fbrowser%3Furl%3Dhttps%253A%252F%252Fm.weibo.cn%252Fc%252Fcheckin%253Ftask%253Dexchange_zglt%2526luicode%253D10000629%2526lfid%253Dsansiline_shouting_947%2526launchid%253D10000629-sansiline_shouting_947%2526tToken%253D';
+    const tail = '%26luicode%3D10000629%26lfid%3Dsansiline_shouting_947%26launchid%3D10000629-sansiline_shouting_947&url=https%3A%2F%2Fc.weibo.cn';
+    return base + userNumber + 'unicom' + (task.templateCode || '') + tail;
+}
+
+/** 对齐 axios 默认 query 编码（保留 : $ ,，空格转 +） */
+function weiboQueryEncode(value) {
+    return encodeURIComponent(String(value || ''))
+        .replace(/%3A/gi, ':')
+        .replace(/%24/g, '$')
+        .replace(/%2C/gi, ',')
+        .replace(/%20/g, '+');
+}
+
+/** 访问外部任务页；成功只表示请求已发出，是否完成由联通 taskList 状态确认 */
+async function doExternalTask(sess, task, userNumber) {
+    const provider = externalProviderOf(task);
+    if (!provider) return { ok: false, reason: '未识别的第三方任务' };
+    if (!userNumber) return { ok: false, reason: '任务列表未返回 userNumber' };
+
+    const headers = {
+        'User-Agent': UA,
+        Accept: 'text/html,application/xhtml+xml,application/json,text/plain,*/*',
+        Referer: REFERER,
+    };
+
+    try {
+        if (provider === 'baidu') {
+            const url = buildBaiduExternalUrl(task, userNumber);
+            const r = await request({ url, method: 'GET', headers, timeout: 15000 });
+            console.log(`  │    已访问百度地图活动页 HTTP ${r.status}`);
+            if (r.status < 200 || r.status >= 400) return { ok: false, reason: `百度地图 HTTP ${r.status}` };
+
+            // 活动页会再拉一次配置接口，带上同一组 token/taskid，补上这次请求
+            const infoUrl = 'https://zt.baidu.com/activity/landingpage/info'
+                + `?down=iphone&task_from=unicom&user_token=${userNumber}`
+                + `&taskid=${task.templateCode || ''}&encode_id=16a5cdae`;
+            try {
+                const r2 = await request({ url: infoUrl, method: 'GET', headers, timeout: 15000 });
+                console.log(`  │    已请求百度活动配置接口 HTTP ${r2.status}`);
+            } catch (e) {
+                console.log(`  │    ⚠️ 百度活动配置接口请求失败: ${e.message}`);
+            }
+            return { ok: true };
+        }
+
+        if (provider === 'weibo') {
+            const appUrl = buildWeiboExternalUrl(task, userNumber);
+            const r = await request({ url: appUrl, method: 'GET', headers, timeout: 15000 });
+            console.log(`  │    已访问新浪微博活动页 HTTP ${r.status}`);
+            if (r.status < 200 || r.status >= 400) return { ok: false, reason: `新浪微博 HTTP ${r.status}` };
+
+            // applink 页里的脚本会请求 invitecode；它携带的 url 参数含 token，直接复用页面值
+            const m = String(r.text || '').match(/const\s+url\s*=\s*'([^']+)'/);
+            if (!m) return { ok: false, reason: '未解析到微博回跳链接' };
+            const inviteUrl = 'https://m.weibo.cn/c/checkin/ug/v2/external/task/invitecode'
+                + `?url=${weiboQueryEncode(m[1])}&task=exchange_zglt`;
+            const r2 = await request({
+                url: inviteUrl,
+                method: 'GET',
+                headers: {
+                    ...headers,
+                    Accept: 'application/json, text/plain, */*',
+                    Referer: 'https://m.weibo.cn/',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                timeout: 15000,
+            });
+            console.log(`  │    已请求微博签到任务接口 HTTP ${r2.status}`);
+            // 未登录微博时常见 302 到 visitor.passport.weibo.cn，任务完成与否仍以联通状态为准
+            return { ok: r2.status >= 200 && r2.status < 400 };
+        }
+    } catch (e) {
+        return { ok: false, reason: e.message || String(e) };
+    }
+    return { ok: false, reason: '未识别的第三方任务' };
 }
 
 /** 报 IP 流水拿 orderId 上下文 */
@@ -899,7 +1029,8 @@ async function claimReward(sess, taskId, extra = {}) {
  * 任务中心主循环。
  *   规则（实测得出）：
  *     taskState=1 & taskType=5 & url 是 http  → 浏览 + completeTask
- *     taskState=1 & taskType=8                → 跳第三方 App，做不了，跳过
+ *     taskState=1 & taskType=8 & 百度/微博    → 访问 H5 同款活动页，等状态变成 0 后领奖
+ *     taskState=1 & taskType=8 其他           → 跳过（需手动跳第三方 App）
  *     taskState=0                             → 可领奖（抽奖类领了会 0329，跳过即可）
  *     taskState=3                             → 已完成已领，不碰
  *   用 attempted 集合去重，避免 type=3 卡在 state=0 造成死循环。
@@ -919,7 +1050,8 @@ async function runTaskCenter(sess, ctx) {
         // ① 先做能自动完成的浏览任务
         const todo = tasks.find((t) => {
             if (onlyId) {
-                return String(t.id) === onlyId && !attempted.has(`do:${t.id}`);
+                return String(t.id) === onlyId && String(t.taskType) === '5'
+                    && !attempted.has(`do:${t.id}`);
             }
             const st = String(t.taskState);
             const ty = String(t.taskType);
@@ -951,13 +1083,66 @@ async function runTaskCenter(sess, ctx) {
             continue;
         }
 
-        // ② 再领可领的奖。
-        //    ★ 只有 taskType=5 的 state=0 才真是「做完待领」；
+        // ② 再做百度地图 / 新浪微博的第三方跳转任务（taskType=8）
+        const ext = tasks.find((t) => {
+            if (onlyId && String(t.id) !== onlyId) return false;
+            const st = String(t.taskState);
+            const ty = String(t.taskType);
+            return st === '1' && ty === '8' && externalProviderOf(t)
+                && !attempted.has(`ext:${t.id}`);
+        });
+        if (ext) {
+            attempted.add(`ext:${ext.id}`);
+            const provider = externalProviderOf(ext);
+            const providerLabel = EXTERNAL_TASK_RULES[provider].label;
+            console.log(`  │  🔗 外部任务 [${ext.taskName}]（${providerLabel}）`);
+            const er = await doExternalTask(sess, ext, f.userNumber || '');
+            if (er.ok) {
+                let changed = null;
+                // 第三方完成任务后联通状态可能延迟几秒；轮询等待变成可领(0)/已领(3)
+                for (let k = 0; k < 8; k++) {
+                    await sleep(rand(1800, 2600));
+                    const nf = await fetchTasks(sess);
+                    if (nf.dead) { res.dead = true; return res; }
+                    if (nf.fail) break;
+                    const t2 = (nf.tasks || []).find((x) => String(x.id) === String(ext.id));
+                    if (t2 && String(t2.taskState) !== '1') { changed = t2; break; }
+                }
+                if (changed && String(changed.taskState) === '0') {
+                    attempted.add(`claim:${changed.id}`);
+                    const rw = await claimReward(sess, changed.id);
+                    if (rw.ok) {
+                        res.claimed.push({ name: changed.taskName || ext.taskName, reward: rw.reward, gain: rw.gain });
+                        res.gain += rw.gain || 0;
+                        console.log(`  │     ✅ ${rw.desc} ${rw.reward || ''}`.trimEnd());
+                    } else {
+                        res.done.push({ name: ext.taskName, reward: '', gain: 0 });
+                        console.log(`  │     ⚠️  已完成但领奖失败[${rw.code}] ${rw.desc}`);
+                    }
+                } else if (changed && String(changed.taskState) === '3') {
+                    res.done.push({ name: ext.taskName, reward: '', gain: 0 });
+                    console.log('  │     ✅ 已完成（状态 3，已领取）');
+                } else {
+                    const why = '访问第三方页面后任务状态仍为未完成';
+                    res.skipped.push({ name: ext.taskName, reason: why });
+                    console.log(`  │     ⚠️  ${why}`);
+                }
+            } else {
+                res.skipped.push({ name: ext.taskName, reason: er.reason || '外部访问失败' });
+                console.log(`  │     ⚠️  外部访问失败：${er.reason || '未知错误'}`);
+            }
+            await sleep(rand(1500, 2500));
+            continue;
+        }
+
+        // ③ 再领可领的奖。
+        //    ★ taskType=5 的 state=0 是「浏览做完待领」；taskType=8 的 state=0 是外部任务做完待领；
         //      taskType=3（抽奖）的 state 永远停在 0，领了必回 0329，别去碰。
         const claim = tasks.find((t) => {
             const st = String(t.taskState);
             const ty = String(t.taskType);
-            return st === '0' && ty === '5' && !attempted.has(`claim:${t.id}`);
+            const claimable = ty === '5' || (ty === '8' && !!externalProviderOf(t));
+            return st === '0' && claimable && !attempted.has(`claim:${t.id}`);
         });
         if (claim) {
             attempted.add(`claim:${claim.id}`);
@@ -974,13 +1159,13 @@ async function runTaskCenter(sess, ctx) {
             continue;
         }
 
-        // ③ 没有新活了
+        // ④ 没有新活了
         for (const t of tasks) {
             const st = String(t.taskState);
             const ty = String(t.taskType);
-            if (st === '1' && ty === '8') {
+            if (st === '1' && ty === '8' && !externalProviderOf(t)) {
                 res.skipped.push({ name: t.taskName, reason: '需跳第三方 App' });
-            } else if (st === '1' && ty !== '5') {
+            } else if (st === '1' && ty !== '5' && ty !== '8') {
                 res.skipped.push({ name: t.taskName, reason: `类型${ty}需手动` });
             }
         }
@@ -994,8 +1179,12 @@ async function runTaskCenter(sess, ctx) {
     // 统计一下还有多少没处理
     const f2 = await fetchTasks(sess);
     if (!f2.dead && !f2.fail) {
-        const left = (f2.tasks || []).filter((t) => String(t.taskState) === '1' && String(t.taskType) === '5');
-        if (left.length) console.log(`  │  ℹ️  仍有 ${left.length} 个浏览任务未完成（可能今日已到上限）`);
+        const left = (f2.tasks || []).filter((t) => {
+            if (String(t.taskState) !== '1') return false;
+            const ty = String(t.taskType);
+            return ty === '5' || (ty === '8' && !!externalProviderOf(t));
+        });
+        if (left.length) console.log(`  │  ℹ️  仍有 ${left.length} 个可自动任务未完成（可能今日已到上限）`);
     }
     return res;
 }
